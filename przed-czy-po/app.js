@@ -164,7 +164,7 @@
           const zam = s.gracze[ja].zam || wysylaneZam;
           let h = '';
           for (let i = 0; i <= g.os.length; i++) {
-            if (i === poz) h += `<li><div class="tajna ${zam ? 'zam' : ''}" id="tajna" ${zam ? '' : 'tabindex="0"'} role="group" aria-label="Twoje miejsce: ${opis(i)}">${plyta(true, '?')}<div><strong>${opis(i)}</strong><span>${zam ? 'zatwierdzone' : 'przeciągnij na miejsce'}</span></div><div class="uchwyt"><i></i><i></i><i></i></div></div></li>`;
+            if (i === poz) h += `<li><div class="tajna ${zam ? 'zam' : ''}" id="tajna" ${zam ? '' : 'tabindex="0"'} role="group" aria-label="Twoje miejsce: ${opis(i)}">${plyta(true, '?')}<div><strong>${opis(i)}</strong><span>${zam ? 'zatwierdzone' : 'teraz leci, przeciągnij'}</span></div><div class="uchwyt"><i></i><i></i><i></i></div></div></li>`;
             else h += `<li><button type="button" class="szpara" data-i="${i}" ${zam ? 'disabled' : ''} aria-label="Wstaw ${opis(i)}"><span></span></button></li>`;
             if (i < g.os.length) h += karta(g.os[i]);
           }
@@ -204,7 +204,7 @@
         rysujOs.odswiez = rys;
         if (g.zam || wysylaneZam) dolZam();
         else {
-          ustawDol(`<input type="text" id="typ" maxlength="60" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Wykonawca lub tytuł, za żeton" aria-label="Wykonawca lub tytuł" value="${esc(tekst)}"><button data-a="zam">Zatwierdzam</button>${s.kap === ja ? '<button class="tekst" data-a="pomin">Pomiń ten utwór</button>' : ''}`);
+          ustawDol(`<input type="text" id="typ" maxlength="60" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Co teraz leci? Wpisz za żeton" aria-label="Wykonawca lub tytuł" value="${esc(tekst)}"><button data-a="zam">Zatwierdzam</button>${s.kap === ja ? '<button class="tekst" data-a="pomin">Pomiń ten utwór</button>' : ''}`);
           const t = $('#typ'); t.oninput = () => { tekst = t.value; wyslijPoz(); }; t.onkeydown = e => { if (e.key === 'Enter') t.blur(); };
         }
       }
@@ -342,7 +342,7 @@
       return new Promise(res => {
         let gotowe = false;
         const fin = ok => { if (gotowe) return; gotowe = true; clearTimeout(t1); clearTimeout(t2); clearInterval(t3); naStan = null; if (s.info) { s.info = ''; } res(ok); };
-        const t1 = setTimeout(() => { s.info = 'Stuknij ▶ na grajku'; zmiana(); }, 7000);
+        const t1 = setTimeout(() => { s.info = 'Stuknij płytę na grajku'; zmiana(); }, 7000);
         const t2 = setTimeout(() => fin(false), 45000);
         const t3 = setInterval(() => { if (nr !== puszczanie) fin(false); }, 200);
         naStan = (co, v) => { if (co === 'blad') fin(false); else if (v === 1) fin(true); };
@@ -438,11 +438,16 @@
         P = `<h2>${kto.length > 1 ? 'Remis' : 'Wygrywa'}</h2><h1>${esc(kto.join(' i '))}</h1>${tabelaHtml(s)}<div class="rzad"><button id="h-jeszcze">Jeszcze raz</button><button id="h-lobby" class="cichy">Zmień ustawienia</button></div>`;
       } else {
         const jawne = s.faza === 'wynik';
-        L = jawne ? `<div class="odslona ${dekada(s.utwor.y)}" style="margin:0"><b>${s.utwor.y}</b><strong>${esc(s.utwor.t)}</strong>${esc(s.utwor.a)}</div>` : `<div class="odwroc"><h2>${s.info ? esc(s.info.replace(' na grajku', ' na filmie')) : 'Odwróć ten ekran od graczy'}</h2><p>${s.info ? 'Jeśli leci reklama, po prostu poczekaj.' : 'Na filmie widać odpowiedź. Grą sterujecie z telefonów.'}</p></div>`;
+        L = jawne ? `<div class="odslona ${dekada(s.utwor.y)}" style="margin:0"><b>${s.utwor.y}</b><strong>${esc(s.utwor.t)}</strong>${esc(s.utwor.a)}</div>` : `<div class="krok"><h3>${s.info ? 'Muzyka czeka na stuknięcie w płytę' : 'Wstawcie piosenkę na oś czasu w telefonach'}</h3><p>${s.info ? 'Jeśli leci reklama, po prostu poczekaj.' : 'Tytuł, wykonawca i rok pokażą się dopiero po odsłonie.'}</p></div>`;
         P = `<div class="host-gora"><h2>Utwór ${s.runda}</h2><strong>${s.faza === 'gra' ? 'Gotowych: ' + gotowych + ' z ' + o : s.faza === 'szukam' ? 'Wczytuję…' : ''}</strong></div>${s.dzwiek ? '' : '<div class="krok"><h3>Włącz film, żeby wrócić do gry</h3></div>'}${tabelaHtml(s)}
           <div class="rzad">${jawne ? `<button id="h-dalej">${s.wygrani.length ? 'Pokaż wyniki' : 'Następny utwór'}</button>` : `<button id="h-odslon" ${s.faza === 'gra' ? '' : 'disabled'}>Odsłoń</button><button id="h-pomin" class="cichy">Pomiń utwór</button>`}<button id="h-stop" class="tekst">Zakończ grę</button></div>
           <p class="dopisek">Kod dla spóźnionych: <strong class="kod">${esc(s.kod)}</strong></p>`;
       }
+      // Do odsłony nic nie zdradza, co leci: film jest zakryty, a stuknięcie przechodzi do niego tylko, gdy przeglądarka czeka na ▶
+      const kryj = s.dzwiek && ['szukam', 'gra'].includes(s.faza), zas = $('#zaslona');
+      zas.classList.toggle('przepusc', !!s.info);
+      if (zas.hidden === kryj) { zas.hidden = !kryj; if (kryj) zas.innerHTML = plyta(true, '?') + '<span></span>'; }
+      if (kryj) { const o = s.info ? 'Stuknij w płytę, żeby puścić muzykę' : 'Co to leci?'; if (zas.lastElementChild.textContent !== o) zas.lastElementChild.textContent = o; $('#film-ramka iframe')?.setAttribute('title', 'Muzyka'); }
       stareP = wstawHtml(prawa, P, stareP); stareL = wstawHtml(pod, L, stareL);
     }
     function opisListy() {
