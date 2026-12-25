@@ -24,12 +24,12 @@
   function rozbierz(tytul, kanal) {
     const smieci = /\b(official|oficjalny|oficjalne|music|video|teledysk|clip|clipe|audio|lyrics?|lyric|visuali[sz]er|remaster(ed)?|hd|hq|4k|uhd|tekst|napisy|m\/?v|version|wersja|explicit|full|original|radio edit|single|album|feat|ft)\b/i;
     let s = tytul.replace(/[“”„"]|\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim();
-    s = s.replace(/[([{]([^)\]}]*)[)\]}]/g, (m, w) => smieci.test(w) || /^(19|20)\d\d$/.test(w.trim()) ? '' : m);
+    s = s.replace(/[([{]([^)\]}]*)[)\]}]/g, (m, w) => smieci.test(w) || /\b(19|20)\d\d/.test(w) ? '' : m);
     const kr = s.split(/\s*[|•]\s*/);
     if (kr.length > 1 && z(kr[0]) && z(kanal).startsWith(z(kr[0]))) s = kr[0] + ' - ' + kr[1];
     s = s.replace(/\s*[|•].*$/, '').replace(/#\S+/g, '').replace(/\s+(ft\.?|feat\.?|featuring)\s.*$/i, '').trim();
     const k = (kanal || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').replace(/\s*(official|oficjalny|oficjalny kanał|music|tv)$/i, '').trim();
-    const cz = s.split(/\s+[-–—]\s+|\s*[–—]\s*|:\s+/);
+    const cz = s.split(/\s+-\s*|\s*-\s+|\s*[–—]\s*|:\s+/);
     if (cz.length >= 2) {
       let a = cz[0].trim(), t = cz.slice(1).join(' - ').trim();
       if (z(k) && z(t).startsWith(z(k)) && !z(a).startsWith(z(k))) [a, t] = [t, a];
@@ -77,17 +77,26 @@
     return 0;
   }
 
+  // Własny serwer (serwer.mjs) pyta MusicBrainz z podpisem i pilnuje tempa. Bez niego pytamy wprost, najwyżej raz na sekundę.
+  const swoj = typeof location !== 'undefined' && !location.hostname.endsWith('github.io') && location.protocol.startsWith('http');
   let kolejkaMB = Promise.resolve();
-  function musicbrainz(t, a) { // najwyżej jedno pytanie na sekundę, tak proszą
+  async function nagrania(t, a) {
+    if (swoj) {
+      const j = await json('/mb?t=' + encodeURIComponent(t) + '&a=' + encodeURIComponent(a), 2, 1500);
+      if (j) return j;
+    }
     const w = kolejkaMB.then(async () => {
       const c = t.replace(/["\\]/g, ' '), k = a.replace(/["\\]/g, ' ');
       const j = await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(`recording:"${c}" AND artist:"${k}" AND status:official`), 2, 1200); // bywa przeciążony, wtedy odpuszczamy
-      const l = (j?.recordings || []).filter(r => r['first-release-date'] && takiSam(goly(r.title), t) && r['artist-credit']?.some(x => takiSam(x.name, a)))
-        .map(r => +r['first-release-date'].slice(0, 4)).filter(okRok);
-      return l.length ? Math.min(...l) : 0;
+      return (j?.recordings || []).map(r => [r.title, (r['artist-credit'] || []).map(x => x.name), r['first-release-date'] || '']);
     });
     kolejkaMB = w.then(() => czekaj(1100), () => czekaj(1100));
     return w;
+  }
+  async function musicbrainz(t, a) {
+    const l = (await nagrania(t, a)).filter(([tyt, kto, d]) => d && takiSam(goly(tyt), t) && kto.some(n => takiSam(n, a)))
+      .map(x => +x[2].slice(0, 4)).filter(okRok);
+    return l.length ? Math.min(...l) : 0;
   }
 
   // Zwraca {y, pewny}; y = 0, gdy żadna baza nie zna utworu

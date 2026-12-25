@@ -9,9 +9,40 @@ import { Aedes } from 'aedes';
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 
+// Daty nagrań z MusicBrainz: jedno pytanie na sekundę, z podpisem, wyniki w pamięci
+const pamiec = new Map();
+let kolejka = Promise.resolve(), czeka = 0;
+const spij = ms => new Promise(r => setTimeout(r, ms));
+function nagrania(t, a) {
+  const k = t.toLowerCase() + '|' + a.toLowerCase();
+  if (pamiec.has(k)) return pamiec.get(k);
+  if (czeka >= 40) return Promise.reject(new Error('tłok'));
+  czeka++;
+  const w = kolejka.then(async () => {
+    const q = `recording:"${t}" AND artist:"${a}" AND status:official`;
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(q), { headers: { 'user-agent': 'PrzedCzyPo/1.0 ( https://przed-czy-po.fly.dev )' }, signal: AbortSignal.timeout(9000) }).catch(() => null);
+      if (r?.ok) return ((await r.json()).recordings || []).filter(x => x['first-release-date']).map(x => [x.title, (x['artist-credit'] || []).map(c => c.name), x['first-release-date']]);
+      await spij(1500 * (i + 1));
+    }
+    throw new Error('MusicBrainz nie odpowiada');
+  });
+  kolejka = w.catch(() => {}).then(() => { czeka--; return spij(1100); });
+  pamiec.set(k, w); w.catch(() => pamiec.delete(k));
+  if (pamiec.size > 3000) pamiec.delete(pamiec.keys().next().value);
+  return w;
+}
+
 const serwer = http.createServer(async (req, res) => {
-  let p;
-  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+  let p, u;
+  try { u = new URL(req.url, 'http://x'); p = decodeURIComponent(u.pathname); } catch { res.writeHead(400).end(); return; }
+  if (p === '/mb') {
+    const [t, a] = ['t', 'a'].map(k => (u.searchParams.get(k) || '').replace(/["\\\u0000-\u001f]/g, ' ').trim());
+    if (!t || !a || t.length > 90 || a.length > 90) { res.writeHead(400).end(); return; }
+    try { const w = await nagrania(t, a); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' }).end(JSON.stringify(w)); }
+    catch { res.writeHead(503).end(); }
+    return;
+  }
   if (p === '/zdrowie') { res.writeHead(200).end('ok'); return; }
   if (p.endsWith('/')) p += 'index.html';
   const plik = path.join(PUB, p), typ = TYPY[path.extname(plik)];
