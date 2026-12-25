@@ -337,7 +337,7 @@
     }
 
     /* odtwarzacz */
-    let yt = null, naStan = null;
+    let yt = null, naStan = null, naEkranieProbka = true;
     function zagraj(id, od, nr) {
       return new Promise(res => {
         let gotowe = false;
@@ -346,6 +346,7 @@
         const t2 = setTimeout(() => fin(false), 20000);
         const t3 = setInterval(() => { if (nr !== puszczanie) fin(false); }, 200);
         naStan = (co, v) => { if (co === 'blad') fin(false); else if (v === 1) fin(true); };
+        if (naEkranieProbka) { naEkranieProbka = false; rysuj(); }
         yt.loadVideoById({ videoId: id, startSeconds: od });
       });
     }
@@ -356,7 +357,7 @@
           onReady: () => rysuj(),
           onStateChange: e => {
             naStan?.('stan', e.data);
-            if (e.data === 1 && !s.dzwiek) { s.dzwiek = true; if (stary && ['gra', 'szukam'].includes(s.faza)) { if (s.faza === 'gra') s.faza = 'szukam'; puszczaj(); } zmiana(); }
+            if (e.data === 1 && !s.dzwiek) { s.dzwiek = true; if (stary && naEkranieProbka && ['gra', 'szukam'].includes(s.faza)) { if (s.faza === 'gra') s.faza = 'szukam'; puszczaj(); } zmiana(); }
             if (e.data === 0 && (s.faza === 'gra' || s.faza === 'wynik')) { yt.seekTo(s.start); yt.playVideo(); }
             if (e.data === 5) naListe?.();
           },
@@ -380,7 +381,7 @@
         naListe = blad => { const p = yt.getPlaylist(); if (blad || p?.length) { clearTimeout(t); naListe = null; res(blad ? [] : p); } };
         yt.cuePlaylist({ listType: 'playlist', list: id });
       });
-      yt.cueVideoById(probka());
+      naEkranieProbka = true; yt.cueVideoById(probka());
       if (!filmy?.length) return stanListy('Nie mogę otworzyć tej playlisty. Ustaw ją w YouTube jako publiczną albo niepubliczną, nie prywatną.');
       const znane = new Map((wlasna?.u || []).map(u => [u.id, u])), wynik = [];
       const ja = sprawdzam = { ile: filmy.length, zrobione: 0 };
@@ -444,7 +445,7 @@
           <p class="dopisek">Kod dla spóźnionych: <strong class="kod">${esc(s.kod)}</strong></p>`;
       }
       // Do odsłony nic nie zdradza, co leci: film jest zakryty, a stuknięcie przechodzi do niego tylko, gdy przeglądarka czeka na ▶
-      const kryj = s.dzwiek && ['szukam', 'gra'].includes(s.faza), zas = $('#zaslona');
+      const kryj = !naEkranieProbka && ['szukam', 'gra'].includes(s.faza), zas = $('#zaslona');
       zas.classList.toggle('przepusc', !!s.info);
       if (zas.hidden === kryj) { zas.hidden = !kryj; if (kryj) zas.innerHTML = plyta(true, '?') + '<span></span>'; }
       if (kryj) { const o = s.info ? 'Stuknij w płytę, żeby puścić muzykę' : 'Co to leci?'; if (zas.lastElementChild.textContent !== o) zas.lastElementChild.textContent = o; $('#film-ramka iframe')?.setAttribute('title', 'Muzyka'); }
