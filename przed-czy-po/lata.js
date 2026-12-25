@@ -81,7 +81,7 @@
   function musicbrainz(t, a) { // najwyżej jedno pytanie na sekundę, tak proszą
     const w = kolejkaMB.then(async () => {
       const c = t.replace(/["\\]/g, ' '), k = a.replace(/["\\]/g, ' ');
-      const j = await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(`recording:"${c}" AND artist:"${k}" AND status:official`), 4, 1500);
+      const j = await json('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(`recording:"${c}" AND artist:"${k}" AND status:official`), 2, 1200); // bywa przeciążony, wtedy odpuszczamy
       const l = (j?.recordings || []).filter(r => r['first-release-date'] && takiSam(goly(r.title), t) && r['artist-credit']?.some(x => takiSam(x.name, a)))
         .map(r => +r['first-release-date'].slice(0, 4)).filter(okRok);
       return l.length ? Math.min(...l) : 0;
@@ -92,17 +92,16 @@
 
   // Zwraca {y, pewny}; y = 0, gdy żadna baza nie zna utworu
   async function rok(u) {
-    const w = await szukaj(u.t, u.a);
-    if (w.y) return w;
-    // część filmów ma w tytule kolejność odwrotną: "Zombie - The Cranberries"
-    const o = await szukaj(u.a, u.t);
-    return o.y ? { ...o, a: u.t, t: u.a } : w;
-  }
-  async function szukaj(tytul, wykonawca) {
-    const t = goly(tytul), a = glowny(wykonawca);
+    const t = goly(u.t), a = glowny(u.a);
     if (!z(t) || !z(a) || t.length > 70) return { y: 0, pewny: false }; // długie tytuły to składanki
     const [wd, wp] = await Promise.all([wikidata(t, a), wikipedia(t, a)]);
     if (wd && wd === wp) return { y: wd, pewny: true };
+    if (!wd && !wp) {
+      // część filmów ma w tytule kolejność odwrotną: "Zombie - The Cranberries"
+      const t2 = goly(u.a), a2 = glowny(u.t);
+      const [wd2, wp2] = await Promise.all([wikidata(t2, a2), wikipedia(t2, a2)]);
+      if (wd2 || wp2) return { ...zdecyduj(wd2, wp2, 0), a: u.t, t: u.a };
+    }
     return zdecyduj(wd, wp, await musicbrainz(t, a));
   }
   // Dwie zgodne bazy wygrywają. Dalej liczą się Wikidane, chyba że MusicBrainz zna wcześniejsze nagranie.
