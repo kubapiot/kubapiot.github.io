@@ -1,0 +1,10 @@
+{
+  "name": "przed-czy-po",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "serwer.mjs",
+  "scripts": { "start": "node serwer.mjs" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "aedes": "2.2.1", "ws": "8.23.4" }
+}

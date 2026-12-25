@@ -2,10 +2,10 @@
 
 Muzyczna gra na telefony. Jedno urządzenie (laptop, tablet) puszcza muzykę z odtwarzacza YouTube, a każdy gracz układa swoją oś czasu na własnym telefonie.
 
-Pliki gry są w `public/`, `serwer.mjs` podaje stronę i prowadzi przekaźnik wiadomości między telefonami.
+`serwer.mjs` podaje stronę i prowadzi przekaźnik wiadomości między telefonami.
 
 Wdrożenie na fly.io: `fly launch --copy-config --yes --ha=false`. Kolejne wersje: `fly deploy --ha=false`.
-Lokalnie: `npm install && npm start`, potem http://localhost:8080.
+Kontener buduje się z `Dockerfile`. Sama strona działa też bez serwera, na przykład na GitHub Pages: wtedy używa tylko publicznych przekaźników.
 
 - `utwory.js`: talie. Wpis to `[rok, wykonawca, tytuł, [id filmów YouTube]]`; gdy pierwszy film nie działa, gra bierze następny.
 - `gra.js`: zasady, bez DOM i sieci.
