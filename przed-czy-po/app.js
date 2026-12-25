@@ -386,15 +386,22 @@
       const ja = sprawdzam = { ile: filmy.length, zrobione: 0 };
       wlasna = { u: wynik }; if (!s.talie.includes('wl')) s.talie.push('wl');
       stanListy('');
-      let i = 0;
+      // Kto nie dostał pewnego roku za pierwszym razem, wraca raz na koniec kolejki
+      const kolej = filmy.map(f => [f, false]);
       await Promise.all(Array.from({ length: 3 }, async () => {
-        while (i < filmy.length && sprawdzam === ja) {
-          const f = filmy[i++]; let u = znane.get(f);
-          if (!u || !u.y) {
-            const o = await Lata.opis(f);
-            if (o) { const r = Lata.rozbierz(o.tytul, o.kanal), y = await Lata.rok(r); u = { id: f, a: r.a, t: r.t, ...y }; }
+        while (kolej.length && sprawdzam === ja) {
+          const [f, drugi] = kolej.shift();
+          let u = drugi ? wynik.find(x => x.id === f) : znane.get(f);
+          if (!u || !u.y || !u.pewny) {
+            const o = u?.o || await Lata.opis(f);
+            if (o) {
+              const r = Lata.rozbierz(o.tytul, o.kanal), y = await Lata.rok(r);
+              if (sprawdzam !== ja) return;
+              if (!u || y.y) { const n = { id: f, a: r.a, t: r.t, ...y, o }; if (u && drugi) Object.assign(u, n); else u = n; }
+            }
           }
-          if (u) wynik.push(u);
+          if (u && !drugi) wynik.push(u);
+          if (u && !drugi && !u.pewny && u.t.length <= 70) { kolej.push([f, true]); ja.ile++; }
           ja.zrobione++; pamiec.zapisz('wlasna', wlasna); if (s.faza === 'lobby') { nadaj(); rysuj(); }
         }
       }));
@@ -442,7 +449,7 @@
       if (tekstListy) return `<p>${esc(tekstListy)}</p>`;
       if (!wlasna) return '<p class="dopisek">Dla każdego utworu poszukam prawdziwego roku pierwszego wydania.</p>';
       const p = wlasna.u.filter(u => u.y && u.pewny).length, w = wlasna.u.filter(u => u.y && !u.pewny).length, b = wlasna.u.filter(u => !u.y).length;
-      return `<p>${sprawdzam ? `Sprawdzam lata: ${sprawdzam.zrobione} z ${sprawdzam.ile}. ` : ''}Pewny rok: ${p}. Do sprawdzenia: ${w}. Bez roku, poza grą: ${b}.</p>
+      return `<p>${sprawdzam ? `Sprawdzam lata, zostało ${sprawdzam.ile - sprawdzam.zrobione}. ` : ''}Pewny rok: ${p}. Do sprawdzenia: ${w}. Bez roku, poza grą: ${b}.</p>
         <div class="rzad"><button type="button" class="tekst" id="pl-lata">${pokazLata ? 'Schowaj lata' : 'Popraw lata (zobaczysz odpowiedzi)'}</button><button type="button" class="tekst" id="pl-usun">Usuń playlistę</button></div>
         ${pokazLata ? `<div class="lista-lat">${wlasna.u.map((u, i) => [u, i]).sort((x, y) => (x[0].pewny ? 1 : 0) - (y[0].pewny ? 1 : 0)).map(([u, i]) => `<div class="${u.pewny ? '' : 'watpliwy'}"><input type="number" inputmode="numeric" id="rok-${i}" data-rok="${i}" min="1900" max="2030" value="${u.y || ''}" aria-label="Rok: ${esc(u.t)}"><span>${esc(u.t)}<br>${esc(u.a)}</span></div>`).join('')}</div>` : ''}`;
     }

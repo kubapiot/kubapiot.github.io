@@ -20,10 +20,10 @@ function nagrania(t, a) {
   czeka++;
   const w = kolejka.then(async () => {
     const q = `recording:"${t}" AND artist:"${a}" AND status:official`;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 8; i++) { // bywa przeciążony, ale za którymś razem odpowiada
       const r = await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(q), { headers: { 'user-agent': 'PrzedCzyPo/1.0 ( https://przed-czy-po.fly.dev )' }, signal: AbortSignal.timeout(9000) }).catch(() => null);
       if (r?.ok) return ((await r.json()).recordings || []).filter(x => x['first-release-date']).map(x => [x.title, (x['artist-credit'] || []).map(c => c.name), x['first-release-date']]);
-      await spij(1500 * (i + 1));
+      await spij(1200);
     }
     throw new Error('MusicBrainz nie odpowiada');
   });
