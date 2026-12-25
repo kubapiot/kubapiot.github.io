@@ -123,7 +123,7 @@
         if (!mnie) return;
         const g = s.gracze[ja], szef = s.kap === ja;
         const k = JSON.stringify([s.faza, s.runda, g.os.length, g.zam, g.zt, s.wygrani, s.info]);
-        const tablica = JSON.stringify([s.kol, s.gracze, s.kap, s.dzwiek, s.talie]);
+        const tablica = JSON.stringify([s.kol, s.gracze, s.kap, s.dzwiek, s.ileUtworow > 19]);
         gora.innerHTML = s.faza === 'lobby' ? `<div class="rzad"><strong class="kod">${esc(kod)}</strong></div>`
           : `<div class="rzad"><strong>${s.runda ? 'Utwór ' + s.runda : ''}</strong><span class="zetony"><i class="zeton"></i>${g.zt}</span><strong>${g.os.length} z ${s.cel}</strong></div><div class="licznik"><i id="t-czas"></i></div>`;
         czas();
@@ -381,10 +381,11 @@
         yt.cuePlaylist({ listType: 'playlist', list: id });
       });
       yt.cueVideoById(probka());
-      if (!filmy.length) return stanListy('Nie mogę otworzyć tej playlisty. Ustaw ją w YouTube jako publiczną albo niepubliczną, nie prywatną.');
+      if (!filmy?.length) return stanListy('Nie mogę otworzyć tej playlisty. Ustaw ją w YouTube jako publiczną albo niepubliczną, nie prywatną.');
       const znane = new Map((wlasna?.u || []).map(u => [u.id, u])), wynik = [];
       const ja = sprawdzam = { ile: filmy.length, zrobione: 0 };
       wlasna = { u: wynik }; if (!s.talie.includes('wl')) s.talie.push('wl');
+      stanListy('');
       let i = 0;
       await Promise.all(Array.from({ length: 3 }, async () => {
         while (i < filmy.length && sprawdzam === ja) {

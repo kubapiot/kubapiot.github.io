@@ -1,9 +1,12 @@
-// Łączność telefon <-> grajek przez dwa publiczne serwery MQTT naraz.
-// Jeśli jeden padnie, gra idzie dalej drugim. Treść jest szyfrowana kluczem z kodu pokoju.
+// Łączność telefon <-> grajek przez kilka serwerów MQTT naraz.
+// Jeśli jeden padnie, gra idzie dalej pozostałymi. Treść jest szyfrowana kluczem z kodu pokoju.
 (function (root) {
   const lokalnie = ['localhost', '127.0.0.1'].includes(location.hostname);
   const test = lokalnie && new URLSearchParams(location.search).get('b');
-  const SERWERY = test ? test.split(',') : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const publiczne = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  // Na własnym serwerze (serwer.mjs) działa też własny przekaźnik; publiczne zostają jako zapas
+  const swoj = location.hostname.endsWith('github.io') ? [] : [(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/mqtt'];
+  const SERWERY = test ? test.split(',') : [...swoj, ...publiczne];
   const enc = new TextEncoder(), dec = new TextDecoder();
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 

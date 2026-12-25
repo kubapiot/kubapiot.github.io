@@ -35,7 +35,7 @@
   [1997, "Elektryczne Gitary", "Kiler", ["OtA2dxJNHV4", "eavhuU6O9b8"]],
   [1997, "Norbi", "Kobiety są gorące", ["ks8d-gV2Bco"]],
   [1997, "T.Love", "Chłopaki nie płaczą", ["X0lkrxFuGr8", "huyvQxubocQ"]],
-  [1999, "Kayah & Bregović", "Śpij kochanie, śpij", ["w3bbwvnkMeM", "tIdY0WmGQS8"]],
+  [1999, "Kayah & Bregović", "Śpij kochanie, śpij", ["tIdY0WmGQS8", "w3bbwvnkMeM"]],
   [1999, "Myslovitz", "Długość dźwięku samotności", ["qCIyK3ec4kE", "A30Fx3wnfwE"]],
   [2000, "Brathanki", "Czerwone korale", ["rSvwacbAwbg", "HhzRLoDOGHI"]],
   [2000, "Golec uOrkiestra", "Ściernisco", ["yrJ_lzYGJdg", "eEwV_53U0Sw"]],

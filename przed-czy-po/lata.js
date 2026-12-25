@@ -100,7 +100,7 @@
   }
   async function szukaj(tytul, wykonawca) {
     const t = goly(tytul), a = glowny(wykonawca);
-    if (!z(t) || !z(a)) return { y: 0, pewny: false };
+    if (!z(t) || !z(a) || t.length > 70) return { y: 0, pewny: false }; // długie tytuły to składanki
     const [wd, wp] = await Promise.all([wikidata(t, a), wikipedia(t, a)]);
     if (wd && wd === wp) return { y: wd, pewny: true };
     return zdecyduj(wd, wp, await musicbrainz(t, a));
