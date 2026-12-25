@@ -343,7 +343,7 @@
         let gotowe = false;
         const fin = ok => { if (gotowe) return; gotowe = true; clearTimeout(t1); clearTimeout(t2); clearInterval(t3); naStan = null; if (s.info) { s.info = ''; } res(ok); };
         const t1 = setTimeout(() => { s.info = 'Stuknij płytę na grajku'; zmiana(); }, 7000);
-        const t2 = setTimeout(() => fin(false), 45000);
+        const t2 = setTimeout(() => fin(false), 20000);
         const t3 = setInterval(() => { if (nr !== puszczanie) fin(false); }, 200);
         naStan = (co, v) => { if (co === 'blad') fin(false); else if (v === 1) fin(true); };
         yt.loadVideoById({ videoId: id, startSeconds: od });
